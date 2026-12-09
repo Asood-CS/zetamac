@@ -1,2 +1,3 @@
-# zetamac
-Implementing Zetamac in Java
+# Zetamac in Java
+Zetamac is a popular web game used to test mental math skills. It focuses on the four arithmetic operations: addition, subtraction, multiplication, and division. Users can set bounds depending on the size of the numbers they want to operate on - a typical round of Zetamac consists of two-digit number operations. A score is determined by the number of correct answers input in a specified time frame. Because of its propensity to test quick mathematical thinking, Zetamac is commonly used in first round interviews for quantitative finance. This repository implements a basic version of Zetamac in Java. 
+
