@@ -13,6 +13,7 @@ public abstract class Problem
         inverted = inv;
     }
  
+    // Each subclass decides how its problem is displayed
     public abstract String getPrompt();
  
     public int getAnswer()
@@ -22,6 +23,7 @@ public abstract class Problem
  
     public boolean isCorrect(String input)
     {
+        // Treating anything that isn't a whole number as a wrong answer
         try
         {
             return Integer.parseInt(input.trim()) == answer;

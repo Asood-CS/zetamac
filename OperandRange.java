@@ -1,4 +1,3 @@
-
 public class OperandRange
 {
     private int min;
@@ -10,9 +9,9 @@ public class OperandRange
         this.max = max;
     }
  
+    // Picking a random whole number between min and max, inclusive
     public int pick()
     {
         return min + (int)(Math.random() * (max - min + 1));
     }
 }
- 
