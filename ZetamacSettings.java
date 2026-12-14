@@ -4,7 +4,8 @@ import javax.swing.*;
 public class ZetamacSettings
 {
     // Declaring constants
-    private static final int[] DURATIONS = {30, 60, 120, 300, 600};
+    // A duration of 0 means practice mode, which has no timer
+    private static final int[] DURATIONS = {30, 60, 120, 300, 600, 0};
 
     private JFrame frame;
     private JCheckBox addBox, subBox, mulBox, divBox;
@@ -40,7 +41,7 @@ public class ZetamacSettings
         durationBox = new JComboBox<>();
         for (int d : DURATIONS)
         {
-            durationBox.addItem(d + " seconds");
+            durationBox.addItem(d == 0 ? "Practice (no timer)" : d + " seconds");
         }
         durationBox.setSelectedItem("120 seconds");
         durationBox.setFont(new Font("SansSerif", Font.PLAIN, 16));
@@ -53,8 +54,14 @@ public class ZetamacSettings
         startButton.setFont(new Font("SansSerif", Font.BOLD, 18));
         startButton.addActionListener(e -> start());
 
-        JPanel startRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        // Creating the button that opens the score history for the chosen round length
+        JButton historyButton = new JButton("History");
+        historyButton.setFont(new Font("SansSerif", Font.PLAIN, 18));
+        historyButton.addActionListener(e -> showHistory());
+
+        JPanel startRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
         startRow.add(startButton);
+        startRow.add(historyButton);
 
         errorLabel = new JLabel("", SwingConstants.CENTER);
         errorLabel.setForeground(Color.RED);
@@ -134,6 +141,21 @@ public class ZetamacSettings
         row.add(box);
         row.add(textLabel(text));
         return row;
+    }
+
+    private void showHistory()
+    {
+        int seconds = DURATIONS[durationBox.getSelectedIndex()];
+
+        // Practice rounds are not saved, so they have no history
+        if (seconds == 0)
+        {
+            errorLabel.setText("Practice rounds aren't saved. Pick a timed round length to see its history.");
+            return;
+        }
+
+        errorLabel.setText("");
+        ScoreHistory.showHistory(seconds);
     }
 
     private void start()

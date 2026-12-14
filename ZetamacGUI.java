@@ -18,6 +18,11 @@ public class ZetamacGUI
     private boolean[] operations;
     private ZetamacSettings settings;
 
+    // Round length in seconds, where 0 means practice mode with no timer
+    private int seconds;
+    private boolean practice;
+    private boolean gameOver;
+
     private Problem current;
     private int score;
     private long deadline;
@@ -27,13 +32,16 @@ public class ZetamacGUI
     private JLabel scoreLabel;
     private JLabel timerLabel;
     private JTextField answerField;
-    private JPanel playAgainRow;
+    private JPanel endRow;
+    private JPanel finishRow;
     private Timer timer;
 
     public ZetamacGUI(int seconds, OperandRange addA, OperandRange addB,
                       OperandRange mulA, OperandRange mulB,
                       boolean[] operations, ZetamacSettings settings)
     {
+        this.seconds = seconds;
+        this.practice = (seconds == 0);
         this.addA = addA;
         this.addB = addB;
         this.mulA = mulA;
@@ -43,9 +51,12 @@ public class ZetamacGUI
 
         frame = new JFrame("Zetamac");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setLayout(new GridLayout(4, 1, 10, 10));
 
-        timerLabel = new JLabel("Time: " + seconds, SwingConstants.CENTER);
+        // Practice mode needs one extra row for its Finish button
+        frame.setLayout(new GridLayout(practice ? 5 : 4, 1, 10, 10));
+
+        // Showing "Practice" instead of a countdown when there is no timer
+        timerLabel = new JLabel(practice ? "Practice" : "Time: " + seconds, SwingConstants.CENTER);
         timerLabel.setFont(new Font("SansSerif", Font.PLAIN, 20));
 
         problemLabel = new JLabel("", SwingConstants.CENTER);
@@ -76,28 +87,49 @@ public class ZetamacGUI
         scoreLabel = new JLabel("Score: 0", SwingConstants.CENTER);
         scoreLabel.setFont(new Font("SansSerif", Font.PLAIN, 20));
 
-        // Creating the play again button, which only appears once the game ends
-        JButton playAgainButton = new JButton("Play again");
-        playAgainButton.setFont(new Font("SansSerif", Font.BOLD, 18));
-        playAgainButton.addActionListener(e -> playAgain());
-        playAgainRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        playAgainRow.add(playAgainButton);
+        // Creating the two end-of-round buttons, which only appear once the game ends
+        JButton tryAgainButton = new JButton("Try again");
+        tryAgainButton.setFont(new Font("SansSerif", Font.BOLD, 18));
+        tryAgainButton.addActionListener(e -> tryAgain());
+
+        JButton changeSettingsButton = new JButton("Change settings");
+        changeSettingsButton.setFont(new Font("SansSerif", Font.BOLD, 18));
+        changeSettingsButton.addActionListener(e -> changeSettings());
+
+        endRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        endRow.add(tryAgainButton);
+        endRow.add(changeSettingsButton);
+
+        // Creating the Finish button that ends a practice round
+        JButton finishButton = new JButton("Finish");
+        finishButton.setFont(new Font("SansSerif", Font.BOLD, 18));
+        finishButton.addActionListener(e -> endGame());
+        finishRow = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        finishRow.add(finishButton);
 
         frame.add(timerLabel);
         frame.add(problemLabel);
         frame.add(answerField);
         frame.add(scoreLabel);
-        frame.setSize(420, 360);
+        if (practice)
+        {
+            frame.add(finishRow);
+        }
+        frame.setSize(460, practice ? 440 : 360);
         frame.setLocationRelativeTo(null);
 
         score = 0;
+        gameOver = false;
         showNextProblem();
         frame.setVisible(true);
 
-        // Starting the clock only once the window is on screen
+        // Starting the clock only once the window is on screen, and only for timed rounds
         deadline = System.currentTimeMillis() + seconds * 1000L;
         timer = new Timer(100, e -> tick());
-        timer.start();
+        if (!practice)
+        {
+            timer.start();
+        }
     }
 
     private void tick()
@@ -118,24 +150,55 @@ public class ZetamacGUI
     private void endGame()
     {
         // Ending the game only once, even if the timer and a keystroke both trigger it
-        if (!timer.isRunning())
+        if (gameOver)
         {
             return;
         }
-
+        gameOver = true;
         timer.stop();
-        timerLabel.setText("Time: 0");
-        problemLabel.setText("Time!");
-        scoreLabel.setText("Final score: " + score);
 
-        // Swapping the answer box for the play again button
+        if (practice)
+        {
+            // Practice rounds are untimed, so they are not saved or compared with high scores
+            problemLabel.setText("Done!");
+            scoreLabel.setText("Problems solved: " + score);
+            frame.remove(finishRow);
+        }
+        else
+        {
+            timerLabel.setText("Time: 0");
+            problemLabel.setText("Time!");
+
+            // Reading the best score before saving this round, so a new record can be spotted
+            int best = ScoreHistory.bestScore(seconds);
+            ScoreHistory.saveScore(seconds, score);
+
+            if (score > best)
+            {
+                scoreLabel.setText("New high score: " + score + "!");
+                scoreLabel.setForeground(new Color(0, 140, 0));
+            }
+            else
+            {
+                scoreLabel.setText("Final score: " + score + "  ·  Best: " + best);
+            }
+        }
+
+        // Swapping the answer box for the end-of-round buttons
         frame.remove(answerField);
-        frame.add(playAgainRow, 2);
+        frame.add(endRow, 2);
         frame.revalidate();
         frame.repaint();
     }
 
-    private void playAgain()
+    private void tryAgain()
+    {
+        // Starting a new round straight away with exactly the same settings
+        frame.dispose();
+        new ZetamacGUI(seconds, addA, addB, mulA, mulB, operations, settings);
+    }
+
+    private void changeSettings()
     {
         // Closing this round and returning to the settings screen
         frame.dispose();
@@ -144,8 +207,13 @@ public class ZetamacGUI
 
     private void checkTyped()
     {
+        if (gameOver)
+        {
+            return;
+        }
+
         // Ignoring answers typed after time runs out
-        if (System.currentTimeMillis() >= deadline)
+        if (!practice && System.currentTimeMillis() >= deadline)
         {
             endGame();
             return;
